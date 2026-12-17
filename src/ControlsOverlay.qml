@@ -14,9 +14,11 @@ Item {
     property Item picture
     // Narrow windows keep what matters most: play, the time, fullscreen.
     // Everything medium adds needs about 670px, and roomy's volume and
-    // audio track another 180, with room to spare for a wider font.
-    readonly property bool roomy: width >= 900
-    readonly property bool medium: width >= 720
+    // audio track another 180, with room to spare for a wider font. About 250px
+    // of it is text, which grows with Omarchy's text size.
+    readonly property real textGrowth: 250 * (Math.max(1, theme.textScale) - 1)
+    readonly property bool roomy: width >= 900 + textGrowth
+    readonly property bool medium: width >= 720 + textGrowth
 
     Rectangle {
         anchors.left: parent.left
