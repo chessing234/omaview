@@ -8,6 +8,7 @@
 #include <QtConcurrent>
 #include <cmath>
 #include <memory>
+#include <QFont>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
@@ -36,7 +37,7 @@ int main(int argc, char *argv[]) {
         qputenv("QT_QPA_PLATFORM", "offscreen");
 
     // Omaview sets its own style, fonts and colors; the session's platform theme
-    // (qtengine on Omarchy) would only add QtWidgets, KF6 and a portal read.
+    // (qtengine on Omarchy) would only add KF6 libraries and a portal read.
     const bool sessionThemeSet = qEnvironmentVariableIsSet("QT_QPA_PLATFORMTHEME");
     const QByteArray sessionTheme = qgetenv("QT_QPA_PLATFORMTHEME");
     qputenv("QT_QPA_PLATFORMTHEME", "generic");
@@ -60,6 +61,11 @@ int main(int argc, char *argv[]) {
     app.setDesktopFileName("omaview");
     app.setWindowIcon(QIcon::fromTheme("omaview", QIcon(":/omaview.svg")));
 
+    // Omarchy points fontconfig's monospace at the font picked in its menu, so
+    // anything that sets no font of its own takes the user's, never Qt's default.
+    QFont font("monospace");
+    font.setStyleHint(QFont::Monospace);
+    app.setFont(font);
     QQuickStyle::setStyle("Material");
 
     // Installed before anything is translated, and every qsTr() binding is
