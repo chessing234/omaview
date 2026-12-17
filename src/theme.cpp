@@ -8,6 +8,7 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <algorithm>
 #include <cmath>
 #include <fontconfig/fontconfig.h>
 
@@ -40,30 +41,6 @@ const QList<QStringList> &aliases() {
 double luminance(const QColor &c) {
     auto linear = [](double v) { return v <= .04045 ? v / 12.92 : std::pow((v + .055) / 1.055, 2.4); };
     return .2126 * linear(c.redF()) + .7152 * linear(c.greenF()) + .0722 * linear(c.blueF());
-}
-
-// The family fontconfig gives monospace, which omarchy-font-set points at the
-// font picked in Omarchy's menu. Loaded afresh, since Qt's copy is from launch.
-QString monospaceFamily() {
-    QString family = QStringLiteral("monospace");
-    FcConfig *config = FcInitLoadConfigAndFonts();
-    FcPattern *pattern = FcNameParse(reinterpret_cast<const FcChar8 *>("monospace"));
-    if (config && pattern) {
-        FcConfigSubstitute(config, pattern, FcMatchPattern);
-        FcDefaultSubstitute(pattern);
-        FcResult result;
-        if (FcPattern *match = FcFontMatch(config, pattern, &result)) {
-            FcChar8 *name = nullptr;
-            if (FcPatternGetString(match, FC_FAMILY, 0, &name) == FcResultMatch)
-                family = QString::fromUtf8(reinterpret_cast<const char *>(name));
-            FcPatternDestroy(match);
-        }
-    }
-    if (pattern)
-        FcPatternDestroy(pattern);
-    if (config)
-        FcConfigDestroy(config);
-    return family;
 }
 
 } // namespace
@@ -198,6 +175,29 @@ Theme::Palette Theme::readThemeColors(const QString &path) {
     return palette;
 }
 
+// Loaded afresh, since Qt's copy of fontconfig's configuration is from launch.
+QString Theme::resolveFamily(const QString &family) {
+    QString resolved = family;
+    FcConfig *config = FcInitLoadConfigAndFonts();
+    FcPattern *pattern = FcNameParse(reinterpret_cast<const FcChar8 *>(family.toUtf8().constData()));
+    if (config && pattern) {
+        FcConfigSubstitute(config, pattern, FcMatchPattern);
+        FcDefaultSubstitute(pattern);
+        FcResult result;
+        if (FcPattern *match = FcFontMatch(config, pattern, &result)) {
+            FcChar8 *name = nullptr;
+            if (FcPatternGetString(match, FC_FAMILY, 0, &name) == FcResultMatch)
+                resolved = QString::fromUtf8(reinterpret_cast<const char *>(name));
+            FcPatternDestroy(match);
+        }
+    }
+    if (pattern)
+        FcPatternDestroy(pattern);
+    if (config)
+        FcConfigDestroy(config);
+    return resolved;
+}
+
 int Theme::readBaseSize(const QString &path) {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly))
@@ -242,27 +242,32 @@ void Theme::reload() {
     // A theme switch replaces symlinks and files, so watch the parents too and
     // re-arm after every change. Watching the nearest existing ancestor means
     // installing Omarchy later works without restarting the app.
-    QString ancestor = m_directory;
-    while (!QFileInfo::exists(ancestor) && ancestor != "/")
-        ancestor = QFileInfo(ancestor).absolutePath();
+    const auto nearest = [](QString path) {
+        while (!QFileInfo::exists(path) && path != "/")
+            path = QFileInfo(path).absolutePath();
+        return path;
+    };
+    const QString ancestor = nearest(m_directory);
     QStringList candidates{ancestor, QFileInfo(ancestor).absolutePath(), m_directory,
                            m_directory + "/theme", m_directory + "/theme/colors.toml",
-                           QFileInfo(m_shellConfig).absolutePath(), m_shellConfig,
-                           QFileInfo(m_fontConfig).absolutePath(), m_fontConfig};
+                           nearest(QFileInfo(m_shellConfig).absolutePath()), m_shellConfig,
+                           nearest(QFileInfo(m_fontConfig).absolutePath()), m_fontConfig};
     candidates.removeDuplicates();
     for (const auto &path : candidates)
         if (QFileInfo::exists(path))
             m_watcher.addPath(path);
 
-    // Qt's own fontconfig, read at launch, resolves monospace until fonts.conf changes.
+    // omarchy-font-set points monospace at the font picked in Omarchy's menu. Qt's
+    // own fontconfig, read at launch, resolves it until fonts.conf changes.
     const QDateTime fontConfigTime = QFileInfo(m_fontConfig).lastModified();
-    const QString family = fontConfigTime == m_fontConfigTime ? m_fontFamily : monospaceFamily();
+    const QString family = fontConfigTime == m_fontConfigTime ? m_fontFamily : resolveFamily("monospace");
     m_fontConfigTime = fontConfigTime;
     // The user's text size wins, then the theme's, as the Omarchy shell resolves it.
     int textSize = readBaseSize(m_shellConfig);
     if (textSize <= 0)
         textSize = readBaseSize(m_directory + "/theme/shell.toml");
-    const qreal textScale = textSize > 0 ? textSize / 12.0 : 1;
+    // Bounded as Folio bounds it, so a hand-edited size cannot burst the fixed-height bars.
+    const qreal textScale = textSize > 0 ? std::clamp(textSize / 12.0, 0.75, 2.0) : 1;
 
     const Palette palette = readThemeColors(m_directory + "/theme/colors.toml");
     const bool light = palette.colors.isEmpty() ? false : palette.light;
