@@ -35,6 +35,10 @@ int main(int argc, char *argv[]) {
     if (command || help)
         qputenv("QT_QPA_PLATFORM", "offscreen");
 
+    // Omaview sets its own style, fonts and colors; the session's platform theme
+    // (qtengine on Omarchy) would only add QtWidgets, KF6 and a portal read.
+    qputenv("QT_QPA_PLATFORMTHEME", "generic");
+
     QGuiApplication app(argc, argv);
     app.setApplicationName("omaview");
 

@@ -48,7 +48,8 @@ Item {
         Text {
             text: backend.title
             color: "white"
-            font.pixelSize: 17
+            font.family: theme.fontFamily
+            font.pixelSize: Math.round(17 * theme.textScale)
             font.weight: Font.Medium
             elide: Text.ElideRight
             Layout.maximumWidth: overlay.width - 140
@@ -109,7 +110,8 @@ Item {
                 text: qsTr("%1 of %2").arg((backend.playlistIndex + 1).toLocaleString(Qt.locale(), 'f', 0))
                                       .arg(backend.playlistCount.toLocaleString(Qt.locale(), 'f', 0))
                 color: "white"
-                font.pixelSize: 13
+                font.family: theme.fontFamily
+                font.pixelSize: Math.round(13 * theme.textScale)
             }
             ControlButton {
                 visible: backend.playlistCount > 1
@@ -226,8 +228,8 @@ Item {
                 text: backend.duration > 0 ? Format.clock(backend.position) + "  /  " + Format.clock(backend.duration)
                                            : Format.clock(backend.position)
                 color: "white"
-                font.family: "monospace"
-                font.pixelSize: 13
+                font.family: theme.fontFamily
+                font.pixelSize: Math.round(13 * theme.textScale)
             }
             Item { Layout.fillWidth: true }
             ControlButton {

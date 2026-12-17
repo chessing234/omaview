@@ -941,6 +941,26 @@ private slots:
         QVERIFY(theme.light());
     }
 
+    void themeFollowsOmarchyFontAndTextSize() {
+        QTemporaryDir dir;
+        QVERIFY(QDir(dir.path()).mkpath("theme"));
+        QVERIFY(write(dir.path() + "/theme/shell.toml", "[font]\nbase-size = 15\n"));
+        Theme theme(dir.path());
+        QCOMPARE(theme.textScale(), 1.25);
+        QCOMPARE(theme.fontFamily(), QString("monospace"));
+
+        // The user's text size wins over the theme's, as `omarchy display text size` writes it.
+        QVERIFY(QDir(dir.path()).mkpath("omarchy"));
+        QVERIFY(write(dir.path() + "/omarchy/shell.toml", "[bar]\nbase-size = 30\n[font]\nbase-size = 18\n"));
+        QTRY_COMPARE(theme.textScale(), 1.5);
+
+        // `omarchy font set` rewrites fonts.conf, and the family is resolved afresh.
+        QVERIFY(QDir(dir.path()).mkpath("fontconfig"));
+        QVERIFY(write(dir.path() + "/fontconfig/fonts.conf", "<fontconfig/>\n"));
+        QTRY_VERIFY(theme.fontFamily() != QString("monospace"));
+        QVERIFY(!theme.fontFamily().isEmpty());
+    }
+
     void themeAsksHyprlandAgainOnlyWhenItReloads() {
         // The fake Hyprland lives outside the theme directory, whose changes
         // the Theme also follows.
