@@ -37,9 +37,16 @@ int main(int argc, char *argv[]) {
 
     // Omaview sets its own style, fonts and colors; the session's platform theme
     // (qtengine on Omarchy) would only add QtWidgets, KF6 and a portal read.
+    const bool sessionThemeSet = qEnvironmentVariableIsSet("QT_QPA_PLATFORMTHEME");
+    const QByteArray sessionTheme = qgetenv("QT_QPA_PLATFORMTHEME");
     qputenv("QT_QPA_PLATFORMTHEME", "generic");
 
     QGuiApplication app(argc, argv);
+    // Omacut and Omasnap, opened from here to edit, keep the session's platform theme.
+    if (sessionThemeSet)
+        qputenv("QT_QPA_PLATFORMTHEME", sessionTheme);
+    else
+        qunsetenv("QT_QPA_PLATFORMTHEME");
     app.setApplicationName("omaview");
 
     if (command)
