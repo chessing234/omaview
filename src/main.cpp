@@ -8,7 +8,6 @@
 #include <QtConcurrent>
 #include <cmath>
 #include <memory>
-#include <QFont>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
@@ -61,11 +60,6 @@ int main(int argc, char *argv[]) {
     app.setDesktopFileName("omaview");
     app.setWindowIcon(QIcon::fromTheme("omaview", QIcon(":/omaview.svg")));
 
-    // Omarchy points fontconfig's monospace at the font picked in its menu, so
-    // anything that sets no font of its own takes the user's, never Qt's default.
-    QFont font("monospace");
-    font.setStyleHint(QFont::Monospace);
-    app.setFont(font);
     QQuickStyle::setStyle("Material");
 
     // Installed before anything is translated, and every qsTr() binding is
