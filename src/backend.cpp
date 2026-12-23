@@ -1671,6 +1671,9 @@ void Backend::flush() {
 void Backend::close() {
     // Once: the window's closing and the application's quitting both ask,
     // and stopping the player moves it back to the start.
+    if (m_closed)
+        return;
+    m_closed = true;
     rememberPosition();
     m_loaded = false;
     m_previews.cancel();

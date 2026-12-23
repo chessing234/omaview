@@ -353,6 +353,7 @@ private:
     bool m_hasVideo = false;
     bool m_ended = false;
     bool m_loaded = false;
+    bool m_closed = false;
     QSize m_videoSize;
     // The file's metadata turns its frames a quarter, as a phone's does.
     bool m_videoTurned = false;
