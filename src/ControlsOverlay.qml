@@ -32,7 +32,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: Math.min(200, Math.max(72, overlay.height * 0.18))
+        height: Math.min(200, Math.max(140, overlay.height * 0.18))
         gradient: Gradient {
             GradientStop { position: 0; color: "transparent" }
             GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.85) }
